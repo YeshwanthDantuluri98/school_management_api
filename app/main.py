@@ -5,6 +5,7 @@ from app.database import Base,engine
 from app.models.student import Student
 from app.models.teacher import Teacher
 from app.routes import student_routes, teacher_routes
+from app.ai import direct_ai_routes, mcp_agent_routes
 
 
 @asynccontextmanager
@@ -23,7 +24,8 @@ app = FastAPI(
 
 app.include_router(student_routes.router)
 app.include_router(teacher_routes.router)
-
+app.include_router(direct_ai_routes.router)
+app.include_router(mcp_agent_routes.router)
 
 @app.get("/")
 async def root():
