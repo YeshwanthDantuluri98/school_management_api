@@ -6,6 +6,8 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models.teacher import Teacher
+from app.models.user import User
+from app.core.dependencies import get_current_user, require_admin
 from app.schemas.teacher import TeacherCreate, TeacherUpdate, TeacherResponse
 
 
@@ -18,7 +20,8 @@ router = APIRouter(
 @router.post("/", response_model=TeacherResponse, status_code=status.HTTP_201_CREATED)
 async def create_teacher(
     teacher: TeacherCreate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin)
 ):
     # Check duplicate email
     existing_email_query = await db.execute(
@@ -70,7 +73,8 @@ async def create_teacher(
 
 @router.get("/", response_model=List[TeacherResponse])
 async def get_all_teachers(
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     result = await db.execute(
         select(Teacher).order_by(Teacher.name)
@@ -83,7 +87,8 @@ async def get_all_teachers(
 @router.get("/{teacher_id}", response_model=TeacherResponse)
 async def get_teacher_by_id(
     teacher_id: UUID,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     result = await db.execute(
         select(Teacher).where(Teacher.id == teacher_id)
@@ -104,7 +109,8 @@ async def get_teacher_by_id(
 async def update_teacher(
     teacher_id: UUID,
     updated_teacher: TeacherUpdate,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin)
 ):
     result = await db.execute(
         select(Teacher).where(Teacher.id == teacher_id)
@@ -164,7 +170,8 @@ async def update_teacher(
 @router.delete("/{teacher_id}", status_code=status.HTTP_200_OK)
 async def delete_teacher(
     teacher_id: UUID,
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_admin)
 ):
     result = await db.execute(
         select(Teacher).where(Teacher.id == teacher_id)

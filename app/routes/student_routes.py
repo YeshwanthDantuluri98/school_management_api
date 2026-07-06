@@ -6,6 +6,8 @@ from uuid import UUID
 
 from app.database import get_db
 from app.models.student import Student
+from app.models.user import User
+from app.core.dependencies import get_current_user, require_admin
 from app.schemas.student import StudentCreate, StudentUpdate, StudentResponse
 
 router = APIRouter(
@@ -15,7 +17,7 @@ router = APIRouter(
 
 # Creating student
 @router.post("/",response_model= StudentResponse, status_code= status.HTTP_201_CREATED)
-async def create_student(student: StudentCreate, db: AsyncSession = Depends(get_db)):
+async def create_student(student: StudentCreate, db: AsyncSession = Depends(get_db), current_user: User = Depends(require_admin)):
     existing_student_query = await db.execute(select(Student).where(Student.email == student.email))
     existing_student = existing_student_query.scalar_one_or_none()
 
@@ -56,7 +58,7 @@ async def create_student(student: StudentCreate, db: AsyncSession = Depends(get_
 
 # getting students
 @router.get("/",response_model=List[StudentResponse], status_code= status.HTTP_200_OK)
-async def get_all_students(db: AsyncSession = Depends(get_db)):
+async def get_all_students(db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     result = await db.execute(
         select(Student).order_by(
             Student.class_name,
@@ -69,7 +71,7 @@ async def get_all_students(db: AsyncSession = Depends(get_db)):
 
 #getting student based on id
 @router.get("/{student_id}", response_model = StudentResponse, status_code=status.HTTP_200_OK)
-async def get_student_by_id(student_id : UUID,db: AsyncSession = Depends(get_db)):
+async def get_student_by_id(student_id : UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)):
     result = await db.execute(select(Student).where(Student.id == student_id))
 
     student = result.scalar_one_or_none()
@@ -84,7 +86,7 @@ async def get_student_by_id(student_id : UUID,db: AsyncSession = Depends(get_db)
 
 #updating the student
 @router.put("/{student_id}",response_model = StudentResponse, status_code=status.HTTP_201_CREATED)
-async def update_student(student_id: UUID, updated_student: StudentUpdate, db: AsyncSession = Depends(get_db)):
+async def update_student(student_id: UUID, updated_student: StudentUpdate, db: AsyncSession = Depends(get_db), current_user: User = Depends(require_admin)):
     result = await db.execute(select(Student).where(Student.id == student_id))
 
     student = result.scalar_one_or_none()
@@ -127,7 +129,7 @@ async def update_student(student_id: UUID, updated_student: StudentUpdate, db: A
 
 #delete the student
 @router.delete("/{student_id}", status_code=status.HTTP_200_OK)
-async def delete_student(student_id: UUID, db: AsyncSession = Depends(get_db)):
+async def delete_student(student_id: UUID, db: AsyncSession = Depends(get_db), current_user: User = Depends(require_admin)):
     result = await db.execute(
         select(Student).where(Student.id == student_id)
                               )
